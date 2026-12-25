@@ -550,4 +550,38 @@
     }, { rootMargin: '60px 0px' });
     smil.forEach(function (s) { so.observe(s); });
   }
+
+  /* ---------- 15. Nghe nhanh: trình phát âm thanh ---------- */
+  $$('[data-listen]').forEach(function (box) {
+    var au = box.querySelector('audio'), btn = box.querySelector('.pl-btn'), seek = box.querySelector('.pl-seek'),
+        cur = box.querySelector('.pl-cur'), dur = box.querySelector('.pl-dur'), barBox = box.querySelector('.pl-bars');
+    if (!au || !btn || !seek || !barBox) return;
+    var bars = [];
+    for (var k = 0; k < 32; k++) {
+      var b = doc.createElement('i');
+      b.style.setProperty('--i', k);
+      b.style.setProperty('--h', (28 + (k * 37 + (k % 3) * 11) % 64) + '%');
+      barBox.appendChild(b); bars.push(b);
+    }
+    box.classList.add('has-js');
+    function fmt(s) { s = Math.max(0, Math.floor(s || 0)); return Math.floor(s / 60) + ':' + ('0' + (s % 60)).slice(-2); }
+    function sync() {
+      var d = au.duration, f = (d && isFinite(d)) ? au.currentTime / d : 0;
+      if (d && isFinite(d)) dur.textContent = fmt(d);
+      cur.textContent = fmt(au.currentTime);
+      seek.value = (f * 100).toFixed(1);
+      seek.setAttribute('aria-valuetext', cur.textContent + ' / ' + dur.textContent);
+      var on = Math.round(f * bars.length);
+      bars.forEach(function (x, j) { x.classList.toggle('on', j < on); });
+    }
+    btn.addEventListener('click', function () {
+      if (au.paused) { var p = au.play(); if (p && p.catch) p.catch(function () {}); } else { au.pause(); }
+    });
+    au.addEventListener('play', function () { box.classList.add('is-playing'); btn.setAttribute('aria-label', 'Tạm dừng đoạn âm thanh'); });
+    au.addEventListener('pause', function () { box.classList.remove('is-playing'); btn.setAttribute('aria-label', 'Phát đoạn âm thanh'); });
+    au.addEventListener('ended', function () { au.currentTime = 0; sync(); });
+    au.addEventListener('timeupdate', sync);
+    au.addEventListener('loadedmetadata', sync);
+    seek.addEventListener('input', function () { if (au.duration && isFinite(au.duration)) au.currentTime = seek.value / 100 * au.duration; sync(); });
+  });
 })();
